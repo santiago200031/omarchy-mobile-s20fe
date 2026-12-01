@@ -190,8 +190,10 @@ grep -q 'omacam-lenses.toml' omamobile-device-r8q.install
 grep -q 'camera@2d' omacam-lenses.toml
 grep -q 'camera@21' omacam-lenses.toml
 grep -q 'ConditionPathExists=/usr/share/qcom/sm8250/samsung/r8q/sensors/sns_reg.conf' 10-r8q-hexagonrpcd.conf
+grep -q 'Before=iio-sensor-proxy.service' 10-r8q-hexagonrpcd.conf
 grep -q 'ssc-accel' 79-r8q-iio-sensor-proxy.rules
 grep -q 'ACCEL_MOUNT_MATRIX' 79-r8q-iio-sensor-proxy.rules
+grep -q 'SYSTEMD_WANTS.*hexagonrpcd-sdsp.service' 79-r8q-iio-sensor-proxy.rules
 if command -v cargo >/dev/null 2>&1 || [ -x "$HOME/.cargo/bin/cargo" ]; then
   PATH="$HOME/.cargo/bin:$PATH" cargo test --manifest-path rust/r8q-preflight/Cargo.toml --quiet
 fi

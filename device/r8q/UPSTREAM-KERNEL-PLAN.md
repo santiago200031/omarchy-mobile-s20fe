@@ -2,7 +2,7 @@
 # UPSTREAM-KERNEL-PLAN: r8q topic branch split from r8q-base-dts-fold
 
 **Date:** 2026-11-26 (rebased onto `cf22a9090`, legal/DCO cleanup, checkpatch & DT schema pass)
-**Status:** 8 topic branches rebuilt cleanly on `origin/omamobile` (`cf22a9090`); merged cleanly in `r8q-merge-test2`; CI builds, `dt_binding_check` (5/5), & `CHECK_DTBS=y` (`0` `r8q` schema warnings) pass; awaiting human `Signed-off-by:` on 60 unique unsigned commits + attended flash touch check of `ts-int-default-state output-disable;`
+**Status:** 8 topic branches rebuilt cleanly on `origin/omamobile` (`cf22a9090`); merged cleanly in `r8q-merge-test2` (`5b2a9706e`) and live-booted on phone (`7.3.0-rc6-omamobile-push1-g5b2a9706ec17`, `ts-int-default-state output-disable;` touch re-check **PASSED**, `stmfts_irq` `10 -> 844` with human confirmation); CI builds, `dt_binding_check` (5/5), & `CHECK_DTBS=y` (`0` `r8q` schema warnings) pass; awaiting human `Signed-off-by:` on 60 unique unsigned commits + post-SoB `kernel-pr-check` re-run
 **Source:** `r8q-base-dts-fold` → 8 topic branches (`68` unique commits / `74` branch sum incl. 3 shared base DTS dependencies on `touch` & `cameras`, after dropping 3 unmerged Qualcomm `cmd-db`/RSC diagnostic commits, replacing them with 2 native lock-safe `rpmh-rsc` patches, splitting `hynix,hi847.yaml`, and excluding 2 revert pairs)
 **Base:** `origin/omamobile` (`cf22a9090`)
 
@@ -175,7 +175,7 @@ This plan documents the audit and split of `~/omamobile-kernel/wt-r8q` branch `r
 | topic/r8q-cameras | 2 ok (0 warn) | ok (0 new warn) | ok except missing Signed-off-by (11/11); `dt_binding_check`: pass |
 | topic/r8q-modem | 9 ok (0 warn) | skip (no DTS) | ok except missing Signed-off-by (31/32); `dt_binding_check`: pass |
 
-Notes: `topic/r8q-qcom-core` and `topic/r8q-panel` now have **0** checkpatch warnings/checks; `topic/r8q-modem` has only 2 `FILE_PATH_CHANGES` notices (covered by `MAINTAINERS` commit `b651cdb1d`); `topic/r8q-audio` keeps its 7 required ASoC `-ENOTSUPP` returns; `topic/r8q-gpu` keeps Akhil's 6 upstream patches verbatim; `topic/r8q-dts` retains transient `UNDOCUMENTED_DT_STRING` warnings on standalone base DTS commits whose bindings live in `topic/r8q-{panel,cameras,modem}` (`dt_binding_check` and `CHECK_DTBS` pass cleanly on the merged tree). Note that switching `ts-int-default-state` from `input-enable;` to `output-disable;` awaits an attended phone flash/boot touch re-check (`AGENTS.md` §1 gate).
+Notes: `topic/r8q-qcom-core` and `topic/r8q-panel` now have **0** checkpatch warnings/checks; `topic/r8q-modem` has only 2 `FILE_PATH_CHANGES` notices (covered by `MAINTAINERS` commit `b651cdb1d`); `topic/r8q-audio` keeps its 7 required ASoC `-ENOTSUPP` returns; `topic/r8q-gpu` keeps Akhil's 6 upstream patches verbatim; `topic/r8q-dts` retains transient `UNDOCUMENTED_DT_STRING` warnings on standalone base DTS commits whose bindings live in `topic/r8q-{panel,cameras,modem}` (`dt_binding_check` and `CHECK_DTBS` pass cleanly on the merged tree). Switching `ts-int-default-state` from `input-enable;` to `output-disable;` is verified live on `7.3.0-rc6-omamobile-push1-g5b2a9706ec17` (2026-11-30: `stmfts` bound on `5-0049`, `stmfts_irq` `10 -> 844`, human confirmed touch input working, `tools/phone-smoke` hardware checks passing).
 
 ### Tree Equivalence Verification
 **Result: VERIFIED** — Merging all 8 topic branches onto `origin/omamobile` produces a tree that matches `r8q-base-dts-fold` for all r8q-specific files:
@@ -281,8 +281,8 @@ done
 ```
 
 ### 5.4 Commit message, DTS schema & post-signoff checks
-- `ts_int_default` (`arch/arm64/boot/dts/qcom/sm8250-samsung-r8q.dts`) now uses `output-disable;` (`CHECK_DTBS=y` passes with `0` `r8q` schema warnings); verify touchscreen input on an attended flash/boot after `[krn-02]` sign-off (`AGENTS.md` §1 gate) before marking `[krn-04]` done.
-- Re-run `tools/kernel-pr-check --build --merge origin/omamobile` on all signed topic branches after `git rebase --signoff` so every branch exits `0`.
+- `ts_int_default` (`arch/arm64/boot/dts/qcom/sm8250-samsung-r8q.dts`) now uses `output-disable;` (`CHECK_DTBS=y` passes with `0` `r8q` schema warnings) and was live-verified on `7.3.0-rc6-omamobile-push1-g5b2a9706ec17` (2026-11-30: `stmfts` `5-0049`, `stmfts_irq` `10 -> 844`, human confirmed touch working).
+- Re-run `tools/kernel-pr-check --build --merge origin/omamobile` on all signed topic branches after `[krn-02]` `git rebase --signoff` so every branch exits `0` (`[krn-04]`).
 
 ## 6. PR Creation ([krn-05])
 

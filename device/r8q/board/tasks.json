@@ -342,8 +342,8 @@
       "stage": "12",
       "track": "bringup",
       "title": "USB-C Role Switch & Charging Control",
-      "milestone_status": "partial",
-      "plan": "device/r8q/USB-GADGET-PLAN.md",
+      "milestone_status": "achieved",
+      "plan": "device/r8q/USB-C-PLAN.md",
       "tasks": [
         {
           "id": "usb-01",
@@ -372,12 +372,12 @@
         {
           "id": "usb-04",
           "title": "Test USB host (OTG) role switch with external USB peripheral",
-          "done": false,
+          "done": true,
           "area": "kernel",
           "risk": "high",
           "requires_human": true,
           "verify": "OTG device enumerates in dmesg and peripheral role restores cleanly on unplug",
-          "evidence": "2026-11-23 partial pass (g5cd87a8f5128-dirty + usbc-otg-test.dtso + omamobile-device-r8q 0.1.37): extcon-max77705 + max77705-charger extcon devlink + dwc3 usb_role-switch confirmed; tools/usbc-deadman-r8q otg-host registered USB 2.0 + USB 3.1 SuperSpeed xhci-hcd root hubs and auto-restored peripheral gadget SSH cleanly; udisks2 unmasked/started with 99-r8q-udisks-ignore.rules keeping 100% of UFS/zram/loop devices HintIgnore=true and UFS guard 79/79 ro=1 intact. Final plug-in check with external USB flash drive + hub remains open until physical attachment."
+          "evidence": "2026-12-01 (7.3.0-rc6-omamobile-push1-gd6a359a3b5b1-dirty, recovery-usbc-otg-vbus-test.img sha256 728ed1df... + modules sha256 5abf1eed...): Fixed extcon-max77705.c (single-msg USBC opcode write, CTRL1_W 0x89/0x09/0x00 D+/D- routing, CC_STATUS0=0x48 unpowered sink detection, VBUSDET host guard, UIC_INT_M=0x84 masking APCmdResI), max77705_charger.c (mask CHG_I|CHGIN_I|AICL_I during OTG, CNFG_00 0x05->0x0f keeping BUCK_EN, fixed upstream max77705_aicl_irq regval underflow infinite loop starving shared PMIC IRQ), and enabled CONFIG_NTFS3_FS=m. Live test passed end-to-end: bus-powered USB-C hubs enumerated 31 GB USB DISK 2.0 (/dev/sde1, ntfs3 auto-loaded), cdc_ncm Ethernet, card reader, and Jabra Link 380 USB headset (working audio); hub unplug cleanly removed xhci-hcd and disabled OTG 5V VBUS boost; PC replug automatically restored role=device, extcon0 USB=1, CNFG_00=0x05, INT_MASK=0x3f, and fresh USB SSH (172.16.42.1) with phone-smoke passing all hardware checks."
         }
       ]
     },
@@ -637,7 +637,7 @@
           "risk": "low",
           "requires_human": false,
           "verify": "Zero W=1 C errors, zero checkpatch errors, zero new dt-validate / dt_binding_check warnings",
-          "notes": "2026-11-26: Verified tools/kernel-pr-check --build --merge origin/omamobile (omamobile-build:24.04 + clang-r596125) on all 8 topic branches on cf22a9090: all 8 merge cleanly onto cf22a9090, 0 checkpatch errors, 0 W=1 C warnings, 0 new W=1 DT warnings across 347 DTBs. Also verified dt_binding_check 5/5 and CHECK_DTBS=y W=1 on r8q-merge-test2: 0 binding warnings and 0 r8q DT schema warnings (ts-int-default-state updated to output-disable;). Remaining before mark-done: (1) human Signed-off-by: on 60 unique unsigned commits across 7 branches (audio exits 0); (2) attended flash/boot touch re-check of ts-int-default-state output-disable; + post-signoff kernel-pr-check re-run."
+          "notes": "2026-11-26: Verified tools/kernel-pr-check --build --merge origin/omamobile (omamobile-build:24.04 + clang-r596125) on all 8 topic branches on cf22a9090: all 8 merge cleanly onto cf22a9090, 0 checkpatch errors, 0 W=1 C warnings, 0 new W=1 DT warnings across 347 DTBs. Also verified dt_binding_check 5/5 and CHECK_DTBS=y W=1 on r8q-merge-test2: 0 binding warnings and 0 r8q DT schema warnings (ts-int-default-state updated to output-disable;). 2026-11-30: Attended phone flash/boot on r8q-merge-test2 (7.3.0-rc6-omamobile-push1-g5b2a9706ec17, recovery sha256 0c5f04a1...) verified live stmfts touch working with ts-int-default-state output-disable; (5-0049, stmfts_irq 10 -> 844, human confirmed). Remaining before mark-done: human Signed-off-by: on 60 unique unsigned commits across 7 branches (audio exits 0) + post-signoff kernel-pr-check re-run."
         },
         {
           "id": "krn-05",

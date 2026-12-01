@@ -2,7 +2,7 @@
 
 # USB-C and charging plan: r8q (Galaxy S20 FE, SM8250Q)
 
-Status (2026-11-22): **`[usb-03]` PASSED; `[usb-04]` controller role-switch PASSED (`xhci-hcd` host/device), extcon driver written and committed, 5 V VBUS boost still blocked (CNFG_00 on charger I2C 0x69).**
+Status (2026-12-01): **`[usb-03]` PASSED; `[usb-04]` PASSED (Stage 12 complete — bus-powered USB-C hubs + 5 V OTG VBUS boost + `xhci-hcd` host enumeration + `ntfs3` + USB audio/Ethernet + clean automatic recovery back to peripheral mode & USB SSH `172.16.42.1`).**
 The gadget runs in fixed peripheral mode (HS-only, USB 2.0), the charger
 reports `online=1, status=Full`. `tools/usbc-deadman` refuses r8q because
 its I2C bus detection, TCPC address and PHY parameter are hardcoded for
@@ -859,6 +859,100 @@ max77705_muic: muic {
 - **Live probe:** `extcon0` (`max77705-muic`) registered, `i2cdetect 0x25 = UU`, `role_sw=yes`, `USB=1`, `role=device`, `/dev/dri/renderD128` active, `tools/phone-smoke` all hardware checks `ok`.
 - **OTG switch test:** `tools/usbc-deadman-r8q otg-host --duration 12 --confirm 30 --grace 15` switched `device -> host` (`xhci-hcd.3.auto` registered `usb1` + `usb2`) and restored `device` + SSH login cleanly in `16 s`. (Physical external USB peripheral attach/unplug remains open.)
 - **Rollback:** Restored pinned `recovery-stable-20261122.img` (`sha256: f84a754ad5d28935998b396ab08e4b6051abcf0e3969e40897c611bd4fb3464e`) and confirmed `tools/r8q-stable-check --phone`.
+
+### 6.6 Live physical USB-C hub test (`2026-11-30`, `7.3.0-rc6-omamobile-push1-gd6a359a3b5b1`)
+
+- Flashed `out-r8q-usbc/recovery-usbc-otg-vbus-test.img` (`sha256: b410c16260818919b7ba90f5f2d97043ae4138368af581e872fa3f83ee8bb553`, `d6a359a3b` `max77705_charger` OTG `0x0A` boost wiring + `usbc-otg-test.dtso`).
+- Verified before hub attach: `extcon0` (`max77705-muic`) bound, `0-0069` `max77705-charger` devlinked to `platform:max77705-muic`, `CNFG_00 (0xb7) = 0x05`, `role = device`, `USB=1` / `USB-HOST=0`.
+- With physical USB-C hub connected (monitored live over Wi-Fi SSH `wlp1s0`):
+  - `extcon0` remained `USB=0`, `USB-HOST=0`, `role = device`, `CNFG_00 = 0x05`, `lsusb` empty (`cable: 1 -> 0` on host unplug, no `USB-HOST` event fired).
+  - Live `i2cdump` on `0-0025` compared **hub attached** (`0x06=0x07 0x08=0x05 0x0a=0x48 0x0b=0x00`) vs **PC attached** (`0x06=0x27 0x08=0x81 0x0a=0xb1 0x0b=0x08`) and revealed two blockers:
+    1. `extcon-max77705.c` `max77705_muic_parse_cable()` reads `cc_status1` (`0x0B`) instead of `cc_status0` (`0x0A`) for `BIT_CCStat` (stock `dmesg` `CC_STATUS0:0x71`, live PC `0xB1` confirm `CC_STATUS0` carries `CCPinStat[7:6] | CCIStat[5:4] | CCVcnStat[3] | CCStat[2:0]`).
+    2. With the unpowered hub attached, `CC_STATUS0 (0x0A) = 0x48` (`CCPinStat=1` CC1 seen, `CCVcnStat=1` bit 3, `CCStat=0` instead of `2 = cc_SOURCE`) and no `CC_INT` fired — MAX77705's USBC MCU requires `0x21`/`0x22` opcode configuration (`OPCODE_CCCTRL1_W` / `OPCODE_CTRL1_W`) to enable DRP/`cc_SOURCE` + VCONN/VBUS handshake.
+- PC USB cable replug restored `extcon0` (`cable: 0 -> 1`, `USB=1`) and USB SSH (`172.16.42.1`) cleanly.
+
+### 6.7 USBC-block opcode, D+/D- switch, `0x48` hub detection & safe OTG boost (`2026-12-01`, `7.3.0-rc6-omamobile-push1-gd6a359a3b5b1-dirty`)
+
+Live read-only opcode inspection on `0-0025` with two different bus-powered
+USB-C hubs attached (over Wi-Fi SSH) revealed the actual root causes:
+
+- `CCCTRL1_R (0x0B) = 0x1F` (`CCSrcSnk | CCSnkSrc | CCDbgEn | CCAudEn | CCDetEn`):
+  DRP + CC detection was already enabled in the MAX77705 MCU (`FW 0x61.0x18`).
+- `CC_STATUS0 (0x0A) = 0x48` (`CCPinStat=1` CC1 active, `CCIStat=0` not in UFP,
+  `CCVcnStat=1` VCONN enabled, `CCStat=0`) and `CC_STATUS1 (0x0B) = 0x00`:
+  with auto-VBUS off, MAX77705 asserts `CCPinStat` + `CCVcnStat` on unpowered
+  sink attach (`tCCDebounce` ~132 ms) while leaving `CCStat == 0` until 5 V
+  VBUS is sourced.
+- `CTRL1_R (0x05) = 0x00` (`COM_OPEN`): the MAX77705 internal USB 2.0 D+/D-
+  analog switch remained open, physically disconnecting D+/D- from the SoC PHY.
+- The earlier draft `max77705_usbc_opcode_write()` split `0x21` and `[opcode, data]`
+  across two `i2c_msg` entries (emitting a repeated START after `0x21`), so no
+  opcode write reached `0x21`.
+
+Fixes staged in `~/omamobile-kernel/wt-r8q-usbc` (uncommitted, three files):
+
+- `drivers/extcon/extcon-max77705.c`:
+  1. Single-message I2C opcode write (`[0x21, opcode, data...]` in one `i2c_msg`,
+     commit `0x41 = 0x00`, `10-15 ms` MCU settle delay) and `CCCTRL1_W = 0x1F`
+     preserving `CCDbgEn | CCAudEn`.
+  2. MUIC D+/D- analog switch routing via `OPCODE_CTRL1_W (0x06)` on state
+     changes: `0x89` (`NoBCComp | COM_USB`) in `EXTCON_USB_HOST`, `0x09`
+     (`COM_USB`) in `EXTCON_USB`, `0x00` (`COM_OPEN`) on `EXTCON_NONE`.
+  3. Detect unpowered Type-C sink attach (`CC_STATUS0 = 0x48`: `CCStat == 0`,
+     `CCPinStat ∈ {CC1, CC2}`, `CCIStat == NOT_IN_UFP`) as `EXTCON_USB_HOST`,
+     and guard BC1.2 `VBUSDET` refinement with `*cable_type != EXTCON_USB_HOST`
+     so self-supplied 5 V OTG VBUS cannot flip host mode back to peripheral.
+- `drivers/power/supply/max77705_charger.c` & `include/linux/power/max77705_charger.h`:
+  Match Samsung's `max77705_set_otg()` sequence: mask `CHG_I | CHGIN_I | AICL_I`
+  in `INT_MASK (0xB1)` before enabling OTG boost, transition `CNFG_00`
+  `0x05 -> 0x0F` (`CHG | BUCK | BOOST | OTG`) keeping `BUCK_EN` asserted, and
+  restore `0x05` + `50 ms` discharge wait + `CHG_INT` clear + saved `INT_MASK`
+  on disable/remove. Also fix an upstream infinite-loop bug in
+  `max77705_aicl_irq()` (`regval--` underflowed `0 -> 0xffffffff` forever while
+  `INT_OK` cleared `AICL_I` during OTG boost, starving the shared
+  `irq/197-max77705` thread and blocking all subsequent MUIC/detach IRQs).
+- `drivers/extcon/extcon-max77705.c`: also mask `APCmdResI` (`BIT(7)`) in
+  `UIC_INT_M_INIT` (`0x84`) so synchronous `CTRL1_W` opcodes do not raise
+  spurious USBC IRQs.
+- `device/r8q/kernel.config`: enable `CONFIG_NTFS3_FS=m` alongside
+  `CONFIG_EXFAT_FS=y` so NTFS USB drives mount natively.
+
+Live hub run #1 (`2026-12-01`, `sha256: 56fa0bad...`):
+- Both bus-powered USB-C hubs enumerated cleanly on first plug with 5 V OTG
+  boost (`CNFG_00=0x0f`, `role=host`):
+  - Hub #1: 4-port hub + 31 GB `USB DISK 2.0` (`/dev/sde1`, NTFS — failed to
+    mount only because `CONFIG_NTFS3_FS` was disabled).
+  - Hub #2: 4-port hub + `cdc_ncm` USB Ethernet + card reader (`/dev/sde`,
+    `/dev/sdf`) + nested hub + Jabra Link 380 USB audio + HID (headset audio
+    confirmed working).
+- Unplugging the hub and reconnecting the PC cable left `extcon0` stuck in
+  `USB-HOST=1` because `max77705_aicl_irq()` was trapped in its `msleep` loop
+  inside `[irq/197-max77705]` (confirmed via `/proc/742/stack` and `CNFG_09`
+  decrementing `0xfe -> 0xfb` with `INT_OK=0x5f`). Fixed above.
+
+Note on HDMI over USB-C: `r8q` mainline currently exposes only HS USB 2.0
+(`usb_1_hsphy`); DisplayPort Alt-Mode / HDMI out requires QMP combo SS/DP PHY +
+MSM DP + USB-C PD VDM Alt-Mode wiring, which is not part of `[usb-04]`.
+
+Offline build & verification (`2026-12-01`, rebuild with AICL IRQ fix + `ntfs3`):
+- `checkpatch.pl --strict`: 0 errors, 0 warnings, 0 checks (447 lines checked).
+- `W=1` compile (`clang-r596125`, `LLVM=1`): 0 warnings on `drivers/extcon/extcon-max77705.o` and `drivers/power/supply/max77705_charger.o`.
+- `tools/r8q-kernel` verified (`7 required lines present`, built-in UFS host + UFS PHY, `CONFIG_NTFS3_FS=m`).
+- `out-r8q-usbc/recovery-usbc-otg-vbus-test.img` (`--overlay usbc-otg-test`, `ANDROID!` header verified): `sha256: 728ed1df7ade2c7260c2494bdd052de385f57aacb77a414da7430197f5f47e21`.
+- `out-r8q-usbc/modules-7.3.0-rc6-omamobile-push1-gd6a359a3b5b1-dirty.tar.zst` (1824 modules): `sha256: 5abf1eed4b746694d7715cb7fe09282116b390e69c28e80462d1fd9bd1bc491c`.
+
+Live hub run #2 (`2026-12-01`, `7.3.0-rc6-omamobile-push1-gd6a359a3b5b1-dirty`, `sha256: 728ed1df...`) — **`[usb-04]` PASS**:
+- Booted cleanly on `/dev/sda24`: `UIC_INT_M=0x84`, `CNFG_00=0x05`, `INT_MASK=0x3f`, `ntfs3.ko` available, `extcon0` `USB=1`, `role=device`, 0 failed units.
+- Unplugged PC (`cable: 1 -> 0`) and attached bus-powered USB-C hub with 31 GB NTFS flash drive:
+  - `cable: 0 -> 2 (bc=0x01 cc0=0x48 cc1=0x00)`
+  - `max77705-charger 0-0069: OTG 5V VBUS boost enabled`
+  - `xhci-hcd` registered buses 1 & 2, enumerated 4-port hub (`usb 1-1`) + 31 GB `USB DISK 2.0` (`/dev/sde1`), and auto-loaded `ntfs3` (volume refused mount only because that drive has the Windows NTFS dirty bit set — `chkdsk`/`ntfsfix` or `-o force`).
+- Unplugged hub (`cable: 2 -> 0`):
+  - `xhci-hcd` cleanly removed and deregistered buses 1 & 2.
+  - `max77705-charger 0-0069: OTG 5V VBUS boost disabled` (`CNFG_00=0x05`, `INT_MASK=0x3f`).
+- Reconnected PC USB-C cable (`cable: 0 -> 1`):
+  - `extcon0`: `USB=1 USB-HOST=0`, `role=device`, `g1/UDC=a600000.usb` (`configured`), and fresh USB SSH (`172.16.42.1`) restored automatically without rebooting.
+  - `/proc/interrupts` confirmed healthy shared PMIC IRQ delivery (`max77705-muic=28`, `max77705-charger=6`, `aicl-irq=2`, `max170xx_battery=405`), and `tools/phone-smoke` passed all hardware checks (including `battery: 95% Charging`, `sensors: Accelerometer AmbientLight`, `USB gadget: bound to a600000.usb`, `systemd units: none failed`).
 
 ### 6.5 Safe gated test runbook (online, requires phone)
 

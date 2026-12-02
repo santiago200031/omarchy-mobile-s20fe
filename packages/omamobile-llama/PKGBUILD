@@ -4,7 +4,7 @@
 # omamobile-llama: llama.cpp for on-device inference on the phone.
 #
 # CPU only, deliberately: the Adreno/Vulkan compute path wedges the GPU on
-# this board (device/r8q/board/failed/08-vulkan-llm-adreno-gpu-wedge.md), so
+# this board (device/r8q/NOTES.md §48), so
 # GPU_LAYERS stays 0 and the AI supervisor spawns this binary.
 #
 # The build is static and targets ARMv8.2-A with dot-product and FP16, the

@@ -11,9 +11,3 @@ logs/
 # Python bytecode from running package code in place
 __pycache__/
 *.pyc
-.pi
-.agents
-skills-lock.json
-
-# Rust build outputs
-tools/r8q-sahara-rs/target/

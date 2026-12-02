@@ -25,7 +25,7 @@ in `makepkg` on the phone and in the project's aarch64 container.
 The Adreno 650 renders fine (Turnip, 587 MHz), but the Vulkan **compute** path
 wedges the GPU: `device lost`, `hangcheck detected gpu lockup`, and
 `a6xx_recover: cx gdsc didn't collapse`; only a reboot clears it. That is
-[Failed 08](../../device/r8q/board/failed/08-vulkan-llm-adreno-gpu-wedge.md),
+documented in [r8q NOTES §48](../../device/r8q/NOTES.md),
 so `GPU_LAYERS=0` is the default and this package does not ship a Vulkan
 build. A separate Vulkan tree can be built by hand for experiments, never as
 the service binary.

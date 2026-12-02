@@ -83,6 +83,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/lib/out-dir.sh" || exit 1
+resolve_out_dir OUT "$OUT" "refusing -o / (would overwrite root)" || exit 1
+
 need debugfs "install e2fsprogs"
 need unzip "install unzip"
 need sha256sum "install coreutils"

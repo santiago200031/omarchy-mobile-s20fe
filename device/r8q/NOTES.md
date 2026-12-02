@@ -1625,3 +1625,58 @@ Verified end-to-end on cold-booted `7.3.0-rc6-omamobile-push1-g84e3a3589fc8-dirt
 | **Sahara/EFS + `tqftpserv` + `rmtfs -r`** | Disassembly showed `tqftpserv` looks under `<fw_path>/<dirname(remoteprocX/firmware)>/<req>` (`/lib/firmware/qcom/sm8250/samsung/r8q/modem_pr/`). With `TQFTP_QRTR_VERSION=3`, `rmtfs -r`, and `r8q-sahara` on `/dev/wwan0sahara1`, `SDX55M` held `EE: MISSION MODE` across `m9kefs2` writebacks with zero `remotefs_sahara.c:850` resets and served `so/549_7_0.mbn` + `mcfg_hw/sw`. |
 | **SIM, `ModemManager`, & `mhi_hwip0` LTE ping** | `qmicli -p -d /dev/wwan0qmi0`: `Mode: 'online'`, full `gsm/wcdma/lte` bands (`1,2,3,4,5,7,8,12,13,17,20,26,28,32,38,40,41,66`), `ROW_Commercial`, SIM `PIN1` verified -> `Registration state: 'registered'`, `CS/PS: 'attached'`. `ModemManager` (`1.24.2-2`) registered `/org/freedesktop/ModemManager1/Modem/0` (`lte`, `52%`, `wwan0qmi0`, `wwan0at0`, `mhi_hwip0`). `qmicli --wds-bind-mux-data-port="mux-id=0,ep-type=pcie,ep-iface-number=4"` + `--wds-start-network="3gpp-profile=1,ip-type=4"` (`mhi_hwip0`, `MTU 1500`) passed `ping -c 3 1.1.1.1` (`22.0 ms`). |
 | **Opt-in packaging** | `packages/tqftpserv` (`1.2-2`, `0001-qrtr-version-env.patch`), `packages/omamobile-device-r8q` (`0.1.38`: `77-mm-r8q-ignore.rules`, `10-r8q-tqftpserv.conf`, `/usr/lib/omamobile/r8q/{r8q-sahara,run17_diag.py}`, opt-in unenabled `omamobile-r8q-modem-{sahara,efs}.service`), and `tools/r8q-extract-firmware` updated (`nv` partitions all `ro=1`). |
+
+---
+
+## Stage 16 — Optical Fingerprint Offline Completion (2026-12-02)
+
+Offline kernel/userspace/packaging work on top of the already-verified live
+bring-up (Goodix GW9558 FP1, S6E3FC3 HBM FP2, QSEE FP3a/FP4, enrollment).
+
+- **Kernel (`wt-r8q-fp` / `r8q-fingerprint`):** `qcom_qseecom_user` now probes
+  only when the SCM node carries `qcom,appsbl-qseecom-support` (added to the
+  r8q base DTS and `fingerprint-qsee.dtso`); the verbose `load app ... hdr=`
+  debug print is gone; unregister keeps locking `qdev->cmd_lock`, retries
+  `-EBUSY` and never frees `l->sb` on failure. `checkpatch --strict` clean
+  (only the expected undocumented-compatible-string warnings on the DT
+  additions). Clean rebuild: `7.3.0-rc6-omamobile-push1-gc2a2ab10f3e9-dirty`,
+  7/7 config assertions, 1826 modules.
+- **Recovery image:** `out-r8q-fp/recovery-fp-test.img`
+  (`usbc-otg-test` + `fingerprint-sensor` + `fingerprint-qsee`),
+  sha256 `2dcf81b5eb437f88c01e0f21ce792d148254e915f45a03d936156b375c1875d4`.
+  Modules tarball: `modules-7.3.0-rc6-omamobile-push1-gc2a2ab10f3e9-dirty.tar.zst`
+  (1826 modules, 18 MiB).
+- **Userspace:** `omamobile-fp-chroot` dispatches `*samsung,r8q*` (or
+  `OMAMOBILE_FP_TEST=1` + `OMAMOBILE_FP_DEVICE=r8q`) to
+  `omamobile-fp-chroot-r8q`; r8q chroot now refuses a second `qseecomd` start
+  per boot (`/run/omamobile-fp/qseecomd-started`, noclobber) and its `check`
+  verifies `ro=1` on `persist`, `efs`, `sec_efs` and `ssd` plus `/dev/qseecom`,
+  `/dev/goodix_fp` and the RPMB `/dev/sg*` node.
+- **Packaging:** `omamobile-fingerprint` 0.1.20 installs the r8q chroot and
+  the r8q prebuilts (conditional); `omamobile-shell` 0.2.159 (`SensorModel.js`
+  `light` illumination feature); `omamobile-device-r8q` gains
+  `r8q-fingerprint-modprobe` + `omamobile-r8q-fingerprint.service`
+  (goodix_gw9558, qcom_qseecom_user, sg). `options panel_samsung_s6e3fc3
+  allow_lhbm=1` ships in the fingerprint package's modprobe.d conf.
+- **Gates:** `tools/pr-check` (ok), `tests/packages` (all 41 suites ok),
+  `tests/device-overlays` (96/96 ok).
+- **Cold-boot verification (2026-12-02, `7.3.0-rc6-omamobile-push1-gc2a2ab10f3e9-dirty`):**
+  Installed `omamobile-device-r8q 0.1.40-2`, `omamobile-fingerprint 0.1.20-1`,
+  and `omamobile-shell 0.2.159-1`; pushed modules and flashed
+  `recovery-fp-test.img` (`2dcf81b5...1875d4`) to `/dev/sda24`. Cold boot
+  passed with **0 failed units**, `omamobile-r8q-fingerprint.service` +
+  `omamobile-fp.service` auto-started, `persist`/`efs`/`sec_efs`/`ssd` all
+  `ro=1`, once-per-boot `/run/omamobile-fp/qseecomd-started` guard verified,
+  `state.json` publishing `"light":"#ffffff"` at `(540,2144,r=100)`,
+  `right-index-finger` persisted across reboot, lockscreen fingerprint unlock
+  verified, and `tools/phone-smoke` passing all required checks.
+- **Key bring-up lessons recorded:**
+  - S6E3FC3 on `r8q` uses full-panel HBM (no DDIC hardware circle), so
+    `omamobile-shell` draws a solid `#FFFFFF` spot via the bridge's `light`
+    field in `state.json` while `fingerDown` is true.
+  - QSEE TA loading requires the `qcom_tzmem` SHM bridge to cover the full
+    `PAGE_ALIGN(mdt_len + img_len)` region (`max_size = SZ_32M`), and 32-bit
+    `skeymast` invokes listener `0xa` with `resp_type = 0`.
+  - `libbauthserver.so` validates a genuine hardware-signed `hw_auth_token_t`
+    via `BAuth_Hat_OP`, provided cleanly by `gatekeeper.mdfpp.so` (`HMI` ->
+    `enroll` + `verify` against `skeymast`) inside the chroot.

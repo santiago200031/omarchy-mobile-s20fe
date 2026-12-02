@@ -4,7 +4,7 @@
 
 Source of truth: [`tasks.json`](tasks.json) — check live percentages and next steps anytime with `tools/r8q-progress` (`--live`), or run `tools/r8q-check-all --quick` for a single read-only repo + worktree + phone health pass. Stock hardware findings live in [HARDWARE-DISCOVERY.md](../HARDWARE-DISCOVERY.md).
 
-As of **`2026-12-01`** (`omamobile-device-r8q 0.1.40-1`, `omamobile-ai 0.1.2-1`, `tqftpserv 1.2-2`, rollback pin `recovery-stable-20261122.img`, `omamobile-settings 0.1.3-1`, `omamobile-omarchy 0.1.49-1`, `omamobile-shell 0.2.141-1`):
+As of **`2026-12-02`** (`omamobile-device-r8q 0.1.40-2`, `omamobile-fingerprint 0.1.20-1`, `omamobile-shell 0.2.159-1`, `omamobile-ai 0.1.2-1`, `tqftpserv 1.2-2`, rollback pin `recovery-stable-20261122.img`, `omamobile-settings 0.1.3-1`, `omamobile-omarchy 0.1.49-1`):
 - **Overall (Hardware + Upstream):** `92.5%` (**62 / 67** atomic tasks)
 - **Hardware Bring-Up (`CONTRIBUTING.md` §5.4 Stages 1–16):** `96.6%` (**56 / 58** atomic tasks)
 - **Daily Core (Stages 1–8):** `100.0%` (**22 / 22** atomic tasks)
@@ -27,7 +27,7 @@ As of **`2026-12-01`** (`omamobile-device-r8q 0.1.40-1`, `omamobile-ai 0.1.2-1`,
 | `14` | Remoteprocs, Sensors & Audio (`ADSP`/`SLPI`/`CS35L41`/`DMIC3`) | `6/6` | `100.0%` | ✅ Achieved | — (speaker + earpiece + `DMIC3` `pw-record` verified) |
 | `15a` | Cameras (`CAMSS` / `libcamera`) | `4/5` | `80.0%` | ⚠️ Partial | `[cam-05]` IMX555 (rear 1x) + IMX616 (front) drivers (`omacam` `0.5x <-> 3x` verified) |
 | `15b` | Modem (`SDX55M`), GNSS & NFC | `6/6` | `100.0%` | ✅ Achieved | — (`[mdm-05]` SIM unlock, `ModemManager`, `mhi_hwip0` LTE data, `omamobile-device-r8q` `0.1.38` + `tqftpserv` `1.2-2` opt-in) |
-| `16` | Fingerprint | `2/2` | `100.0%` | ⏸️ Deferred (TZ/QSEE) | — ([FINGERPRINT-PLAN.md](../FINGERPRINT-PLAN.md): deferred, XPU/QSEE/`qseecom` blockers) |
+| `16` | Fingerprint | `2/2` | `100.0%` | ✅ Achieved | — ([FINGERPRINT-PLAN.md](../FINGERPRINT-PLAN.md): Goodix `GW9558` + QSEE `securefp` + S6E3FC3 HBM + `#FFFFFF` FOD spot cold-boot verified 2026-12-02; enrollment & lockscreen unlock working, 0 failed units) |
 | `U1` | Kernel Branch Hygiene & Upstream DCO (`linux` / `wt-r8q-split`) | `2/5` | `40.0%` | 🔧 In Progress | `[krn-02]` human `Signed-off-by:` (`60` unique unsigned commits across 7 topics on `cf22a9090`), `[krn-04]` post-SoB `kernel-pr-check` (live `output-disable;` touch re-check passed on `g5b2a9706ec17`), `[krn-05]` upstream PRs |
 | `U2` | Repo Registry & Stable Pin | `4/4` | `100.0%` | ✅ Achieved | — |
 

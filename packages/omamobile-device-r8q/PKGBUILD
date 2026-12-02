@@ -2,7 +2,7 @@
 # Maintainer: Santiago <santiago@omamobile.local>
 pkgname=omamobile-device-r8q
 pkgver=$(cat "${startdir:-.}/version")
-pkgrel=1
+pkgrel=2
 pkgdesc="Omarchy Mobile support for Samsung Galaxy S20 FE (r8q): reboot-to, USB networking, liveness watchdog, overlays, and UCM2 audio"
 arch=(aarch64)
 url="https://github.com/derekross/omarchy-mobile"
@@ -99,6 +99,15 @@ package() {
   # msm stays unbound until the Adreno firmware/path is ready (see the file).
   install -Dm644 "$startdir/50-r8q-gpu-blacklist.conf" \
     "$pkgdir/usr/lib/modprobe.d/50-r8q-gpu-blacklist.conf"
+  # The fingerprint stack's modules (goodix_gw9558, qcom_qseecom_user, sg);
+  # inert until the fingerprint overlays enable their DT nodes.
+  install -Dm755 "$startdir/r8q-fingerprint-modprobe" \
+    "$pkgdir/usr/lib/omamobile/r8q-fingerprint-modprobe"
+  install -Dm644 "$startdir/omamobile-r8q-fingerprint.service" \
+    "$pkgdir/usr/lib/systemd/system/omamobile-r8q-fingerprint.service"
+  install -d "$pkgdir/usr/lib/systemd/system/multi-user.target.wants"
+  ln -sfn ../omamobile-r8q-fingerprint.service \
+    "$pkgdir/usr/lib/systemd/system/multi-user.target.wants/omamobile-r8q-fingerprint.service"
   # The UFS link must not auto-hibernate: a failed hibern8 exit wedges every
   # process that touches the disk (README-suspend.md, "UFS").
   install -Dm755 "$startdir/ufs-no-autohibern8" \

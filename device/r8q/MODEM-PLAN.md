@@ -2617,3 +2617,11 @@ Notes: <free text>
   - `tools/r8q-extract-firmware`: extracts `sdx55m/` to `qcom/sdx55m/` and `modem_pr/` directly to `qcom/sm8250/samsung/r8q/modem_pr/`.
 
 
+
+### Live Run (`2026-12-02`, ModemManager + SMS + SIM PIN UX & Voice Audio Assessment)
+
+- **Kernel:** combined daily `7.3.0-rc6-omamobile-push1-gc616bd19a646` with SDX55M LTE home registration under ModemManager + NetworkManager; 5 modem units enabled at boot.
+- **Userspace (`omamobile-shell`):** ModemManager + NetworkManager fallback (no `omamobile-sit`), real `Modem.Voice` / `Modem.Messaging` capability reporting, and in-UI SIM PIN/PUK unlock (stdin-only, never argv).
+- **SMS reception:** confirmed live via ModemManager (`/org/freedesktop/ModemManager1/SMS/0`); `omatel-agent` (`omaphone` / `omamessages`) connected to ModemManager.
+- **Voice call audio assessment** (from `reference-r8q/live.dts`): external SDX55M <-> SM8250 ADSP voice frames use `qcom,voice-mhi-audio` (`voice_mhi_audio`, `memory-region = <0x271>`, `voice_mhi_voting`). Mainline `sound/soc/qcom/qdsp6/` has no `q6voice` or `qcom,voice-mhi-audio` driver yet, so call signaling/UI works, while in-call voice audio awaits kernel `voice-mhi` / `q6voice` driver bring-up plus a `Voice Call` UCM2 verb and `callaudiod`.
+- **Hardware GPS / GNSS (`omamobile-gnss 0.2.12`):** SDX55M `QMI_LOC_START` initially returned `QMI protocol error (46): GeneralError` because the GNSS engine lock was unset (`--loc-get-engine-lock` missing). Calling `qmicli -p -d /dev/wwan0qmi0 --loc-inject-time` and `--loc-set-engine-lock=none` unlocked the hardware GNSS receiver immediately: `mmcli -m any --location-enable-gps-nmea --location-enable-gps-raw` succeeded and streamed live NMEA (`$GPGSV`/`$GPGGA`/`$GPRMC`, 13 satellites in view, 26–28 dB-Hz SNR indoors) with zero proprietary Qualcomm location daemons. Wired into `omamobile-gnss` as a `ModemManager` GPS backend for the Location quick-settings tile and GeoClue.

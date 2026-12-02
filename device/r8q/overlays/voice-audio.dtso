@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MIT
+/*
+ * Opt-in bring-up overlay: ADSP voice services (MVM/CVS/CVP) + q6voicedai
+ * + CS-Voice DAI link for call audio on SM8250 (r8q).
+ * NOT enabled in device.conf — applied only when voice call audio is wanted.
+ *
+ * Hardware path:
+ *   ADSP → q6mvm/q6cvs/q6cvp (APR services 9/a/b) → q6voicedai →
+ *   CS-Voice DAI link → PRIMARY_TDM_RX_0 (earpiece/speaker) and
+ *   VA_CODEC_DMA_TX_0 (DMIC3 capture) → CS35L41 / vamacro
+ *
+ * Routes voice audio to the same PRIMARY_TDM_RX_0 / VA_CODEC_DMA_TX_0
+ * ports as HiFi/VA links; use with UCM2 VoiceCall.conf (opt-in, not yet
+ * wired into Samsung-Galaxy-S20-FE.conf).
+ */
+/dts-v1/;
+/plugin/;
+
+/* ADSP voice APR services: MVM (0x9), CVS (0xA), CVP (0xB) */
+&{/soc@0/remoteproc@17300000/glink-edge/apr} {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	service@9 {
+		reg = <0x9>;
+		compatible = "qcom,q6mvm";
+		qcom,protection-domain = "avs/audio", "msm/adsp/audio_pd";
+
+		q6voicedai: dais {
+			compatible = "qcom,q6voice-dais";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			#sound-dai-cells = <1>;
+		};
+	};
+
+	service@a {
+		reg = <0xa>;
+		compatible = "qcom,q6cvs";
+		qcom,protection-domain = "avs/audio", "msm/adsp/audio_pd";
+	};
+
+	service@b {
+		reg = <0xb>;
+		compatible = "qcom,q6cvp";
+		qcom,protection-domain = "avs/audio", "msm/adsp/audio_pd";
+	};
+};
+
+/* CS-Voice Frontend (FE) DAI link on the sound card (DPCM routes to BEs) */
+&sound {
+	cs-voice-dai-link {
+		link-name = "CS-Voice";
+
+		cpu {
+			sound-dai = <&q6voicedai 0>;
+		};
+	};
+};
+
+/*
+ * Optional: reserved no-map voice mailbox region (128 KiB) for the ADSP
+ * voice path. Address must be chosen from a known-free region before use;
+ * left commented out.
+ *
+ * reserved-memory {
+ *   voice_mem: memory@XXXXXXXX {
+ *     reg = <0x0 0xXXXXXXXX 0x0 0x20000>;
+ *     no-map;
+ *   };
+ * };
+ */

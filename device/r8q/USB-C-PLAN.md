@@ -1088,6 +1088,13 @@ The driver implements only the extcon role: `EXTCON_USB`, `EXTCON_USB_HOST`, `EX
 
 **Concrete kernel patch needed (not done in this assessment):** add Type-C port support to `extcon-max77705.c` (or a companion `maxim,max77705-muic` typec driver): register a `typec_port` with `mode_switch` handling DP Alt-Mode VDM exchange, and wire `drm_connector_oob_hotplug_event` + `orientation` into the DP driver's hotplug path (mirroring the `qcom,msm-ext-disp` / `extcon` + `drm_dp_aux_dev` pattern on other SM8250 boards). The overlay alone cannot light a monitor.
 
+### Stage 1 offline implementation (2026-12-03, awaiting human-approved live test)
+
+- **Kernel worktree / branch:** `~/omamobile-kernel/wt-r8q-usbc-dp` (`r8q-usbc-dp`, based on `r8q-daily-combined`), output `~/omamobile-kernel/out-r8q-usbc-dp`.
+- **Kernel patch (`drivers/extcon/extcon-max77705.c`, `drivers/extcon/Kconfig`):** Added optional `usb-c-connector` child lookup (`device_get_named_child_node(dev->parent, "connector")`), `typec_switch` orientation driving from `CC_STATUS0` (`CC1 -> NORMAL`, `CC2 -> REVERSE`, `0 -> NONE`), `typec_mux` (`gpio-sbu-mux` safe-state reset on detach), and `drm_dp_hpd_bridge_register()` / `drm_aux_hpd_bridge_notify()` plumbing under `IS_REACHABLE(CONFIG_TYPEC)`. Ordinary USB attach never forces DP mode (keeps USB SSH / peripheral / OTG safe); DP Alt-Mode VDM negotiation (`VDM_INT` `0x05` / PD opcode) is Stage 2 once Stage 1 orientation + connector + HPD bridge are live-verified.
+- **Offline verification:** `extcon-max77705.o` + `M=drivers/extcon` compiled and passed `MODPOST` under `ARCH=arm64 LLVM=1 W=1` with **0 errors, 0 warnings**; `checkpatch.pl` passed with **0 errors, 0 warnings** (235 lines). `device/r8q/overlays/usbc-dp.dtso` (wiring `&vreg_l18a_0p92`, `&usb_1_qmpphy`, `&mdss_dp`, `&sbu_mux` GPIOs 10/47, and `&max77705` `connector` with `port@1`=SS / `port@2`=SBU) passes `dtc -@` (0 warnings) and `fdtoverlay` merge on top of all 5 daily overlays (`177,921` bytes).
+- **Kernel config already ready:** `CONFIG_DRM_MSM_DP=y`, `CONFIG_PHY_QCOM_QMP_COMBO=m`, `CONFIG_TYPEC=y`, `CONFIG_TYPEC_MUX_GPIO_SBU=m`, `CONFIG_TYPEC_DP_ALTMODE=m`, and `CONFIG_DRM_AUX_HPD_BRIDGE=m` are already enabled in `out-r8q-combined/.config`.
+
 ### Gated test plan (read-only first)
 
 1. **Read-only:** `fdtoverlay` merge (done, see validation); dmesg + `/sys/kernel/debug/` probe for `mdss_dp`/`usb_1_qmpphy` presence; confirm `extcon` 0x53a state without enabling.

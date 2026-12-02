@@ -2,7 +2,14 @@
 # In-Call Voice Audio (q6voice + qcom,voice-mhi-audio) — Samsung Galaxy S20 FE (r8q / SM8250 + SDX55M)
 
 Scope: in-call voice path (earpiece/speakerphone + TX mic) for the external SDX55M modem.
-This is a research + plan document only. No code changes, no flashing, no phone access.
+
+Status (2026-12-03): **Offline implementation & compile-verification COMPLETE (awaiting human-approved live test).**
+- **Kernel worktree / branch:** `~/omamobile-kernel/wt-r8q-voice` (`r8q-voice-audio`, based on `r8q-daily-combined`), output `~/omamobile-kernel/out-r8q-voice`.
+- **Ported driver:** GPL-2.0 `q6voice` APR suite (`q6voice`, `q6voice-common`, `q6mvm`, `q6cvs`, `q6cvp`, `q6voice-dai`, `include/dt-bindings/sound/qcom,q6voice.h`) from `msm8916-mainline/linux`, extended in `q6voice-dai.c` with `PRIMARY_TDM_RX_0` (dual CS35L41) and `VA_CODEC_DMA_TX_0` (DMIC3) DAI ports and `"CS-Voice"` routing.
+- **Offline verification (`omamobile-build:24.04`, `ARCH=arm64 LLVM=1 W=1`):** all 6 modules (`q6voice.ko`, `q6voice-common.ko`, `q6mvm.ko`, `q6cvs.ko`, `q6cvp.ko`, `q6voice-dai.ko`) compiled, linked, and passed `MODPOST` with **0 errors, 0 warnings**; `checkpatch.pl` clean on Kconfig/Makefile.
+- **Overlay & UCM2:** `device/r8q/overlays/voice-audio.dtso` passes `dtc -@` (0 warnings) and `fdtoverlay` merge cleanly on top of all 5 daily overlays (`177,301` bytes); `packages/omamobile-device-r8q/ucm2/Samsung/r8q/VoiceCall.conf` wired to exact ALSA mixer names (`PRIMARY_TDM_RX_0 Voice Mixer CS-Voice`, `CS-Voice Capture Mixer VA_CODEC_DMA_TX_0`).
+- **Remaining:** Human-approved test build/flash of `[voc-01]`/`[voc-03]` to verify live APR MVM/CVS/CVP probe, then `[voc-04]` UCM2 and `[voc-05]` attended call (plus `qcom,voice-mhi-audio` if SDX55M requires the `mailbox_mem` / GPR `0x06` handoff).
+
 
 Sources (all read-only): `live.dts` (35733 lines) and `dmesg.txt`, `lineage-kernel.config` in
 `~/omamobile-kernel/reference-r8q/`; `wt-r8q-combined` (kernel tree, read-only); `packages/omamobile-device-r8q/ucm2/Samsung/r8q/HiFi.conf`;

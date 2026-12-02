@@ -14,24 +14,11 @@
  *     phys = <&usb_1_qmpphy QMP_USB43DP_DP_PHY>.
  *   - &dpu port@2 -> &mdss_dp_in already wired in sm8250.dtsi.
  *
- * Stock live.dts wiring observed (reference-r8q/live.dts):
- *   - sde_dp @ae90000, extcon = <&max77705-muic> (0x53a),
- *     qcom,dp-usbpd-detection = <&max77705-muic>, qcom,ext-disp = <&msm-ext-disp>,
- *     qcom,dp-aux-switch = <&fsa4480> (disabled), qcom,usbplug-cc-gpio = <&gpio 0x41 0x00>,
- *     aux-pullup-supply = vdda-phy, qcom,aux-en-gpio = <&gpio 0x0a 0x00>,
- *     qcom,aux-sel-gpio = <&gpio 0x2f 0x00>, mdss_dp_pll @c011000.
- *   - usb_qmp_dp_phy @88e8000 (qcom,usb-ssphy-qmp-dp-combo) and
- *     usb_qmp_phy @88eb000 (qcom,usb-ssphy-qmp-v2).
- *   - fsa4480@43 (qcom,fsa4480-i2c) on qupv3_se15_i2c is present but disabled.
- *   - max77705@66 (maxim,max77705) present but carries no DP Alt-Mode VDM
- *     handling in extcon-max77705.c (see USB-C-PLAN.md usb-05).
- *
- * What this overlay does NOT do (needs kernel patch first):
- *   - Enable the fsa4480 SBU/AUX switch (stock live.dts has it disabled).
- *   - Wire qcom,dp-aux-switch / usbplug-cc-gpio / aux-en-gpio / aux-sel-gpio,
- *     which the stock DT references via phandles the base r8q dts does not
- *     define. Adding them blindly would break the build.
- *   - Nothing here touches the MAX77705 CCIC role switch or the dwc3 port.
+ * Type-C connector wiring (usb-05):
+ *   - &max77705 child usb-c-connector: SS endpoint -> &usb_1_qmpphy_out,
+ *     SBU endpoint -> &gpio_sbu_mux.
+ *   - gpio-sbu-mux node: enable-gpios = &tlmm 10, select-gpios = &tlmm 47,
+ *     mode-switch + orientation-switch, linked to the connector's SBU port.
  *
  * Usage:
  *   tools/r8q-boot pack --overlay usbc-dp
@@ -59,6 +46,10 @@
 	remote-endpoint = <&mdss_dp_out>;
 };
 
+&usb_1_qmpphy_out {
+	remote-endpoint = <&usb_con_ss>;
+};
+
 &mdss_dp {
 	status = "okay";
 };
@@ -68,16 +59,66 @@
 };
 
 /*
- * The usb_1_qmpphy dp_in endpoint already exists in sm8250.dtsi; link it to
- * mdss_dp_out above. The dwc3 side remains on usb_1_qmpphy_usb_ss_in.
- *
- * Optional: SBU/AUX switch (fsa4480). Stock live.dts has it disabled; do not
- * enable here without the gated runbook. Kept as a commented template:
- *
- * &fsa4480 {
- *     status = "okay";
- * };
- *
- * and qcom,dp-aux-switch / usbplug-cc-gpio / aux-en-gpio / aux-sel-gpio on
- * &mdss_dp from the stock live.dts phandles.
+ * usb-c-connector under &max77705: SS port to the combo PHY, SBU port to the
+ * GPIO SBU mux. The mux node carries mode-switch + orientation-switch, so
+ * fwnode_typec_mux_get() / fwnode_typec_switch_get() find it from this node.
  */
+&max77705 {
+	usb_con: connector {
+		compatible = "usb-c-connector";
+		label = "USB-C";
+
+		altmodes {
+			displayport {
+				svid = /bits/ 16 <0xff01>;
+			};
+		};
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@1 {
+				reg = <1>;
+				usb_con_ss: endpoint {
+					remote-endpoint = <&usb_1_qmpphy_out>;
+				};
+			};
+
+			port@2 {
+				reg = <2>;
+				usb_con_sbu: endpoint {
+					remote-endpoint = <&sbu_mux_in>;
+				};
+			};
+		};
+	};
+};
+
+/*
+ * SBU/AUX mux: enable GPIO 10, select (orientation) GPIO 47.
+ * Mode switch: enable-gpios + enable; orientation switch: select-gpios.
+ */
+
+/*
+ * svid note: the gpio-sbu-mux binding has additionalProperties: false and
+ * does not accept svid; the DP Alt-Mode SVID lives on the connector's
+ * altmodes.displayport { svid = /bits/ 16 <0xff01>; } instead.
+ */
+&{/} {
+	sbu_mux: gpio-sbu-mux {
+		compatible = "gpio-sbu-mux";
+
+		enable-gpios = <&tlmm 10 0>;
+		select-gpios = <&tlmm 47 0>;
+
+		mode-switch;
+		orientation-switch;
+
+		port {
+			sbu_mux_in: endpoint {
+				remote-endpoint = <&usb_con_sbu>;
+			};
+		};
+	};
+};

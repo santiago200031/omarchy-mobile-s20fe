@@ -13,7 +13,7 @@
 |---|---|
 | Upstream | [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp), MIT |
 | Pinned commit | `98d67c8d536dc584897c4adb2510509796517222` (2026-11-18) |
-| Compiler flags | `-march=armv8.2-a+dotprod+fp16` (Kryo 585), `GGML_NATIVE=OFF` |
+| Compiler flags | `-march=armv8.2-a+dotprod+fp16`, `GGML_NATIVE=OFF` |
 | Links | static ggml, no OpenMP |
 | GPU | **off** (`GGML_VULKAN=OFF`) |
 
@@ -24,8 +24,7 @@ in `makepkg` on the phone and in the project's aarch64 container.
 
 The Adreno 650 renders fine (Turnip, 587 MHz), but the Vulkan **compute** path
 wedges the GPU: `device lost`, `hangcheck detected gpu lockup`, and
-`a6xx_recover: cx gdsc didn't collapse`; only a reboot clears it. That is
-documented in [r8q NOTES §48](../../device/r8q/NOTES.md),
+`a6xx_recover: cx gdsc didn't collapse`; only a reboot clears it. That is documented in the device notes,
 so `GPU_LAYERS=0` is the default and this package does not ship a Vulkan
 build. A separate Vulkan tree can be built by hand for experiments, never as
 the service binary.
@@ -42,8 +41,8 @@ taskset -c 4-6 llama-bench \
   -t 3 -p 512 -n 128 -r 3
 ```
 
-The three Gold cores (`cpu4-6`, 2.42 GHz) are what `omamobile-ai` uses;
-`cpu7` is the prime core and `cpu0-3` are the A55 cluster.
+The big cores (`cpu4-6`) are what `omamobile-ai` uses; the little cores
+(`cpu0-3`) stay off the inference path.
 
 ## License
 

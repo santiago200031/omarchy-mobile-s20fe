@@ -4,7 +4,7 @@
 On-device AI supervisor for Omarchy Mobile.
 
 It exposes an OpenAI-compatible HTTP endpoint on `127.0.0.1:8080` by default
-(`0.0.0.0:8080` on the r8q drop-in, so the laptop reaches it over the USB
+(`0.0.0.0:8080` on a device drop-in, so the laptop reaches it over the USB
 link) and manages the `llama.cpp` inference server lifecycle, so the model
 only runs when a client actually asks for it.
 
@@ -35,14 +35,14 @@ overrides into `/etc/omamobile-ai.conf.d/`. Keys: `MODEL_PATH`, `MODEL_ID`,
 `THREADS`, `CTX_SIZE`, `GPU_LAYERS`, `LOAD_MODE`, `PARALLEL`, `KV_UNIFIED`,
 `IDLE_TIMEOUT`.
 
-The r8q drop-in (`omamobile-device-r8q`) pins inference to the four
-Cortex-A77 cores (`CPU_AFFINITY=4-7`, `THREADS=4`), sets `LOAD_MODE=none`
+A device drop-in pins inference to the big cores
+(`CPU_AFFINITY=4-7`, `THREADS=4`), sets `LOAD_MODE=none`
 and `PARALLEL=2` + `KV_UNIFIED=1` to fit 32K unified context in `<2.7 GiB`,
 and opens the USB listener.
 
 ## Status and control
 
-From the laptop, `tools/r8q-ai` drives the API at `http://172.16.42.1:8080`
+From the laptop, the device harness drives the API at `http://172.16.42.1:8080`
 (with an SSH fallback) and can `unload`, `stop`, `start` and `push-model`.
 
 ## License

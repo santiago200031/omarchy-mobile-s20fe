@@ -48,6 +48,27 @@ The porting state is also maintained as a file-based Kanban board under [`device
 
 ---
 
+## Single-Slot Safety Checklist (`CONTRIBUTING.md` §3.1)
+
+Because `r8q` has a single set of boot partitions (no `_a`/`_b` slots), it stays on `BOOT_METHOD=ram-only` and `UFS_RW=""` until a guarded `recovery` write path is agreed with the maintainer:
+
+1. **Initramfs no-USB-host panic behavior ([NOTES §25](NOTES.md)):**
+   - The shared initramfs prints a message about falling back to slot A when no USB host attaches, but `r8q` has no slot A (`sda24` is the power-on default). A panic reboots back into `sda24`.
+   - Before any guarded boot-partition writes are enabled for `r8q`, either the initramfs stays up with the screen lit on single-slot devices or the owner uses Download Mode (below) to recover.
+2. **Full read-only backup before first flash:**
+   - Every UFS partition except `userdata` and `super` (including `boot`, stock/LineageOS `recovery`, `efs`, `sec_efs`, `persist`, `modemst1`, `modemst2`, `fsg`, `fsc`, `mdm1m9kefs*`, `mdmddr`, `param`, `steady`, `devinfo`, and `ssd`) was copied read-only off-device and verified against on-phone `sha256sum` reads before any radio, PMIC, QSEE, or partition work (`~/omamobile-kernel/reference-r8q/nv-backup-20261117-full`, outside the repository).
+   - Every non-`userdata` UFS partition remains `ro=1` at boot (`77` partitions guarded; only `userdata` writable).
+3. **Button-by-button way back to LineageOS `boot` and `recovery`:**
+   - `boot` (`sda23`) is never modified by Omamobile.
+   - To restore LineageOS `recovery` (`sda24`):
+     1. Power the phone completely off (or force restart by holding **Power + Volume Down** ~10 s until the screen goes black, then immediately release).
+     2. Hold **Volume Up + Volume Down** together and plug in the USB cable from the laptop to enter Samsung **Download Mode**.
+     3. Press **Volume Up** once at the warning prompt to continue into Download Mode.
+     4. On the laptop, flash the verified backed-up LineageOS recovery image with `heimdall flash --RECOVERY <verified-lineage-recovery.img>` (and `--BOOT <verified-lineage-boot.img>` if `boot` ever needs restoring).
+     5. The phone reboots cleanly back into LineageOS.
+
+---
+
 ## Reference Docs & Safety Rules
 
 - **Detailed Chronicles:** [NOTES.md](NOTES.md) (crash postmortems & root causes) · [RUNBOOK-DISPLAY-GPU.md](RUNBOOK-DISPLAY-GPU.md) (staged Gate A–D commands & logs) · [CRASH-DOSSIER.md](CRASH-DOSSIER.md)

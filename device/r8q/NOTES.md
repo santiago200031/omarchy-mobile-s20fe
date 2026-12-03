@@ -1373,10 +1373,13 @@ install), which the dual-boot images had kept read-only at boot.
   /root/.pi (48K), the llama.cpp build-vk bench binaries (55M, copied,
   llama-bench sha-verified), the ssh host keys + authorized_keys, and the
   current kernel's modules (the native tree was 4 kernel-eras old).
-- **The write pattern** (the project's own, from r8q-flash-recovery):
-  `blockdev --setrw` on the disk + sda36, mount rw, copy, sha-verify, clean
-  unmount, `blockdev --setro` back (ro=1 read back). The SD root's `umount`
-  binary is dead — an unmount via ctypes `umount(2)` works.
+- **One-off historical migration (not part of the port's method):** during this
+  emergency migration off the dying microSD card, `blockdev --setrw` was used
+  once on the disk + `sda36`, mounted rw, copied, sha-verified, cleanly
+  unmounted, and returned to `blockdev --setro` (`ro=1` read back). Whole-disk
+  `blockdev --setrw` is forbidden by the storage guard and is **not** part of
+  the `r8q` install or update method. The SD root's `umount` binary was dead —
+  an unmount via ctypes `umount(2)` worked.
 - **Modules**: streamed from the laptop's
   `modules-…-g1fa07e423998.tar.zst` straight into the mounted native root —
   no SD reads (extraction via python3 tarfile; the SD root's GNU tar is

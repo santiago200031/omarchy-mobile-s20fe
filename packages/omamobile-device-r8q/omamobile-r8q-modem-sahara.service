@@ -8,8 +8,10 @@ Wants=rmtfs.service tqftpserv.service
 ConditionPathExists=/lib/firmware/qcom/sdx55m/apps.mbn
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
+# Type=exec: the Sahara handshake waits on the modem (up to ~23 s when it
+# is off), and a Type=oneshot unit holds up multi-user.target for that long.
+# exec lets systemd move on while r8q-sahara finishes in the background.
+Type=exec
 RuntimeDirectory=omamobile
 Environment=R8Q_MEMDUMP_MODULE=/usr/lib/omamobile/r8q/run17_diag.py
 ExecStart=/usr/bin/python3 /usr/lib/omamobile/r8q/r8q-sahara -d /dev/wwan0sahara0 --probe 3 --wait 60 --idle 20 --dump-dir /run/omamobile/sdx55-crash

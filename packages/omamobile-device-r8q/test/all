@@ -188,6 +188,15 @@ grep -q '70-omamobile-dma-heap.rules' PKGBUILD
 grep -q 'SUBSYSTEM=="dma_heap"' 70-omamobile-dma-heap.rules
 grep -q '20-r8q-torch.rules' PKGBUILD
 grep -q 'white:torch' 20-r8q-torch.rules
+# feedbackd haptics and torch (72-omamobile-feedbackd.rules).
+grep -q 'SPDX-License-Identifier: MIT' 72-omamobile-feedbackd.rules
+grep -q '72-omamobile-feedbackd.rules' PKGBUILD
+grep -q 'udev/rules.d/72-omamobile-feedbackd.rules' PKGBUILD
+grep -q 'max77693-haptic.*TAG+="uaccess".*ENV{FEEDBACKD_TYPE}="vibra"' 72-omamobile-feedbackd.rules
+grep -q 'SUBSYSTEM=="leds", DEVPATH=="\*/\*:torch".*ENV{FEEDBACKD_TYPE}="led"' 72-omamobile-feedbackd.rules
+grep -q 'ledtrig-pattern' 72-omamobile-feedbackd.rules
+grep -q '/usr/lib/fbd-ledctrl -p %S%p -t pattern -G feedbackd' 72-omamobile-feedbackd.rules
+! grep -q '/usr/libexec/fbd-ledctrl' 72-omamobile-feedbackd.rules || exit 1
 grep -q '99-r8q-udisks-ignore.rules' PKGBUILD
 grep -q '1d84000.ufshc' 99-r8q-udisks-ignore.rules
 grep -q 'UDISKS_IGNORE' 99-r8q-udisks-ignore.rules
@@ -223,6 +232,10 @@ python3 -m py_compile r8q-sahara run17_diag.py
 grep -q 'wwan\*sahara\*.*ID_MM_PORT_IGNORE' 77-mm-r8q-ignore.rules
 grep -qx 'Environment=TQFTP_QRTR_VERSION=3' 10-r8q-tqftpserv.conf
 grep -q 'ConditionPathExists=/lib/firmware/qcom/sdx55m/apps.mbn' omamobile-r8q-modem-sahara.service
+# The Sahara loader must not block multi-user.target: Type=exec, no oneshot.
+grep -qx 'Type=exec' omamobile-r8q-modem-sahara.service
+! grep -qx 'Type=oneshot' omamobile-r8q-modem-sahara.service || exit 1
+! grep -qx 'RemainAfterExit=yes' omamobile-r8q-modem-sahara.service || exit 1
 grep -q 'ConditionPathExists=/lib/firmware/qcom/sdx55m/apps.mbn' omamobile-r8q-modem-efs.service
 grep -q '/dev/wwan0sahara1.*--idle 0' omamobile-r8q-modem-efs.service
 for f in 77-mm-r8q-ignore.rules 10-r8q-tqftpserv.conf r8q-sahara run17_diag.py omamobile-r8q-modem-sahara.service omamobile-r8q-modem-efs.service; do

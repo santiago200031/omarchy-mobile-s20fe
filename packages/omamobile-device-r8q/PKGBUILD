@@ -155,6 +155,9 @@ package() {
     "$pkgdir/usr/lib/udev/rules.d/70-omamobile-dma-heap.rules"
   install -Dm644 "$startdir/20-r8q-torch.rules" \
     "$pkgdir/usr/lib/udev/rules.d/20-r8q-torch.rules"
+  # feedbackd drives the haptics (max77693-haptic) and the torch LED.
+  install -Dm644 "$startdir/72-omamobile-feedbackd.rules" \
+    "$pkgdir/usr/lib/udev/rules.d/72-omamobile-feedbackd.rules"
   install -Dm644 "$startdir/99-r8q-udisks-ignore.rules" \
     "$pkgdir/usr/lib/udev/rules.d/99-r8q-udisks-ignore.rules"
   install -Dm644 "$startdir/10-omamobile-storage.rules" \

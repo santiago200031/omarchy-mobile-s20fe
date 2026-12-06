@@ -136,6 +136,18 @@ grep -q 'ensure_r8q_touch_driver' r8q-liveness-monitor
 grep -q 'ensure_r8q_bt_uart' r8q-liveness-monitor
 grep -q 'ensure_r8q_desktop' r8q-liveness-monitor
 grep -q 'ensure_r8q_remoteprocs' r8q-liveness-monitor
+# The greeter waits for the DSI DRM connector and a UTF-8 locale: the panel
+# is taken over from the bootloader seconds into the boot (NOTES §4), and
+# the rootfs ships no locale archive.
+grep -q 'SPDX-License-Identifier: MIT' 10-r8q-drm-wait.conf
+grep -qx 'After=systemd-udev-settle.service' 10-r8q-drm-wait.conf
+grep -qx 'Environment=LANG=C.UTF-8' 10-r8q-drm-wait.conf
+grep -q 'card\*-DSI-' 10-r8q-drm-wait.conf
+grep -q '10-r8q-drm-wait.conf' PKGBUILD
+grep -q 'sddm.service.d/10-r8q-drm-wait.conf' PKGBUILD
+# The monitor only starts the display manager once the DSI connector exists.
+grep -q 'card\*-DSI-' r8q-liveness-monitor
+! grep -q 'systemctl is-active --quiet display-manager' r8q-liveness-monitor || exit 1
 grep -q 'ensure_r8q_audio' r8q-liveness-monitor
 grep -q 'ac0000.geniqup/a8c000.i2c' r8q-liveness-monitor
 grep -q 'a00000.dma-controller' r8q-liveness-monitor

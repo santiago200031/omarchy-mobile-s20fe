@@ -78,6 +78,10 @@ package() {
   # every second (logind/journald spin, 80+ C). One autologin, no retry.
   install -Dm644 "$startdir/zz-r8q-relogin.conf" \
     "$pkgdir/etc/sddm.conf.d/zz-r8q-relogin.conf"
+  # The greeter must not start before the DSI panel's DRM connector exists
+  # (see the drop-in), and the rootfs ships no locale archive: pin UTF-8.
+  install -Dm644 "$startdir/10-r8q-drm-wait.conf" \
+    "$pkgdir/usr/lib/systemd/system/sddm.service.d/10-r8q-drm-wait.conf"
   # Suspend never wakes on this port: logind refuses it, the seat never idles
   # into it, and the targets are masked for anything that calls them directly
   # (README-suspend.md). The kernel command line masks them too, so even a

@@ -1,0 +1,271 @@
+{
+  "schema_version": "pi-background-tasks.fusion-manifest.v4",
+  "run_id": "research-caa4cbf562989383290dc2c62dd8f851",
+  "workflow": "research",
+  "source": "tool",
+  "state": "cancelled",
+  "created_at": "2026-11-11T14:15:06.412Z",
+  "updated_at": "2026-11-11T14:31:44.868Z",
+  "cwd": "/home/santiago/dev/omarchy-mobile-s20fe",
+  "config": {
+    "schema_version": "pi-background-tasks.fusion-models.v1",
+    "candidates": [
+      "$current",
+      "$current",
+      "$current"
+    ],
+    "evaluator": "$current",
+    "merger": "$current"
+  },
+  "models": {
+    "candidates": [
+      "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast"
+    ],
+    "evaluator": "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+    "merger": "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+    "thinking_level": "high"
+  },
+  "capabilities": {
+    "candidate": "research",
+    "evaluation": "reason",
+    "merge": "reason"
+  },
+  "context": {
+    "kind": "clean_task",
+    "policy_id": "fusion-clean-task-v1",
+    "source_policy_artifact": "source-policy.private.json"
+  },
+  "tool_policy": {
+    "candidate_tools": [
+      "read",
+      "grep",
+      "find",
+      "ls",
+      "fusion_web_fetch"
+    ],
+    "evaluation_tools": [],
+    "merge_tools": []
+  },
+  "usage": {
+    "input": 243474,
+    "output": 27220,
+    "cacheRead": 466136,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 736830,
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0
+    }
+  },
+  "attempts": [
+    {
+      "stage": "candidate",
+      "attempt": 1,
+      "status": "completed",
+      "child_created": true,
+      "prompt_path": "candidate-1.attempt-1.prompt.txt",
+      "events_path": "candidate-1.attempt-1.events.jsonl",
+      "stderr_path": "candidate-1.attempt-1.stderr.txt",
+      "response_path": "candidate-1.attempt-1.response.md",
+      "provider": "llamacpp-amd",
+      "model": "Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "qualifiedId": "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "usage": {
+        "input": 74747,
+        "output": 12766,
+        "cacheRead": 167785,
+        "cacheWrite": 0,
+        "reasoning": 0,
+        "totalTokens": 255298,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      },
+      "tool_calls_path": "candidate-1.attempt-1.tool-calls.jsonl",
+      "tool_calls": {
+        "count": 23,
+        "total_result_bytes": 264213,
+        "trace_complete": true
+      },
+      "slot": 1
+    },
+    {
+      "stage": "candidate",
+      "attempt": 1,
+      "status": "cancelled",
+      "child_created": true,
+      "prompt_path": "candidate-3.attempt-1.prompt.txt",
+      "events_path": "candidate-3.attempt-1.events.jsonl",
+      "stderr_path": "candidate-3.attempt-1.stderr.txt",
+      "response_path": "candidate-3.attempt-1.response.md",
+      "error": "Pi child cancelled",
+      "provider": "llamacpp-amd",
+      "model": "Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "qualifiedId": "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "usage": {
+        "input": 97874,
+        "output": 10194,
+        "cacheRead": 260768,
+        "cacheWrite": 0,
+        "reasoning": 0,
+        "totalTokens": 368836,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      },
+      "slot": 3
+    },
+    {
+      "stage": "candidate",
+      "attempt": 1,
+      "status": "cancelled",
+      "child_created": true,
+      "prompt_path": "candidate-2.attempt-1.prompt.txt",
+      "events_path": "candidate-2.attempt-1.events.jsonl",
+      "stderr_path": "candidate-2.attempt-1.stderr.txt",
+      "response_path": "candidate-2.attempt-1.response.md",
+      "error": "Pi child cancelled",
+      "provider": "llamacpp-amd",
+      "model": "Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "qualifiedId": "llamacpp-amd/Cyber-Tiel-Coder-35B-A3B-UD-Q4_K_XL-fast",
+      "usage": {
+        "input": 70853,
+        "output": 4260,
+        "cacheRead": 37583,
+        "cacheWrite": 0,
+        "reasoning": 0,
+        "totalTokens": 112696,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      },
+      "slot": 2
+    }
+  ],
+  "artifacts": {
+    "canonical-input.json": {
+      "path": "canonical-input.json",
+      "byte_length": 3975,
+      "sha256": "sha256:af43c02a00638aaa7411fdd55376bda6463a0947fa7e1e239f42e15c532b48cb"
+    },
+    "source-policy.private.json": {
+      "path": "source-policy.private.json",
+      "byte_length": 1569,
+      "sha256": "sha256:67b24fe82b02f128dbe67895c9279049f0167faed0ffa175ecc68e80e8ebafa2"
+    },
+    "budget-plan.json": {
+      "path": "budget-plan.json",
+      "byte_length": 87444,
+      "sha256": "sha256:a36389dd7aac73a55f8fa1bf153f14af499c10bf5646e6b0ec6d073ad69da847"
+    },
+    "candidate-1.attempt-1.system-prompt.txt": {
+      "path": "candidate-1.attempt-1.system-prompt.txt",
+      "byte_length": 2092,
+      "sha256": "sha256:202103ef0ccb14c136573a0d43b23cda4bde50f872cb89aaeb5f9448ea3afc7c"
+    },
+    "candidate-1.attempt-1.prompt.txt": {
+      "path": "candidate-1.attempt-1.prompt.txt",
+      "byte_length": 3975,
+      "sha256": "sha256:af43c02a00638aaa7411fdd55376bda6463a0947fa7e1e239f42e15c532b48cb"
+    },
+    "candidate-1.attempt-1.events.jsonl": {
+      "path": "candidate-1.attempt-1.events.jsonl",
+      "byte_length": 8290,
+      "sha256": "sha256:7ad43d7774e4c22fd7c45c3e9a77b559e7edffe017a5a45496330298553198c4"
+    },
+    "candidate-1.attempt-1.stderr.txt": {
+      "path": "candidate-1.attempt-1.stderr.txt",
+      "byte_length": 0,
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate-1.attempt-1.response.md": {
+      "path": "candidate-1.attempt-1.response.md",
+      "byte_length": 9928,
+      "sha256": "sha256:15265c059bb40e9b28158a7ef7389197775d93f58936c75cf3079e7b93431915"
+    },
+    "candidate-1.attempt-1.tool-calls.jsonl": {
+      "path": "candidate-1.attempt-1.tool-calls.jsonl",
+      "byte_length": 8976,
+      "sha256": "sha256:c150e15973d9d80c689cb205162670c87ae2037bc5c06bfa987f2b8481dbda04"
+    },
+    "candidate-3.attempt-1.system-prompt.txt": {
+      "path": "candidate-3.attempt-1.system-prompt.txt",
+      "byte_length": 2092,
+      "sha256": "sha256:202103ef0ccb14c136573a0d43b23cda4bde50f872cb89aaeb5f9448ea3afc7c"
+    },
+    "candidate-2.attempt-1.system-prompt.txt": {
+      "path": "candidate-2.attempt-1.system-prompt.txt",
+      "byte_length": 2092,
+      "sha256": "sha256:202103ef0ccb14c136573a0d43b23cda4bde50f872cb89aaeb5f9448ea3afc7c"
+    },
+    "candidate-3.attempt-1.prompt.txt": {
+      "path": "candidate-3.attempt-1.prompt.txt",
+      "byte_length": 3975,
+      "sha256": "sha256:af43c02a00638aaa7411fdd55376bda6463a0947fa7e1e239f42e15c532b48cb"
+    },
+    "candidate-2.attempt-1.prompt.txt": {
+      "path": "candidate-2.attempt-1.prompt.txt",
+      "byte_length": 3975,
+      "sha256": "sha256:af43c02a00638aaa7411fdd55376bda6463a0947fa7e1e239f42e15c532b48cb"
+    },
+    "candidate-3.attempt-1.events.jsonl": {
+      "path": "candidate-3.attempt-1.events.jsonl",
+      "byte_length": 9923,
+      "sha256": "sha256:328e2ba97fb9c0b42cbce2e6d9305db245eb0c3c518e6186acfb9d168f0dab70"
+    },
+    "candidate-2.attempt-1.events.jsonl": {
+      "path": "candidate-2.attempt-1.events.jsonl",
+      "byte_length": 9711,
+      "sha256": "sha256:a06e659e8153e848947be601a5c5d717fbde6b1655ac0f27933e827266e18442"
+    },
+    "candidate-3.attempt-1.stderr.txt": {
+      "path": "candidate-3.attempt-1.stderr.txt",
+      "byte_length": 20,
+      "sha256": "sha256:3df6719185422230e14fc83e50331d869e0dc7291d44ffb5512d851aab47f4a9"
+    },
+    "candidate-2.attempt-1.stderr.txt": {
+      "path": "candidate-2.attempt-1.stderr.txt",
+      "byte_length": 16,
+      "sha256": "sha256:6e2488c8dcd4fc705d14a4323e05aaaea79f4ba6feba278a19698c61f1bfd1dd"
+    },
+    "candidate-3.attempt-1.response.md": {
+      "path": "candidate-3.attempt-1.response.md",
+      "byte_length": 0,
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate-2.attempt-1.response.md": {
+      "path": "candidate-2.attempt-1.response.md",
+      "byte_length": 0,
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "error.json": {
+      "path": "error.json",
+      "byte_length": 517,
+      "sha256": "sha256:dc53cdda77fddf246951b46ed1eaa253e28a48c644c6fa5dfdbc52af13111cb4"
+    },
+    "failure-summary.json": {
+      "path": "failure-summary.json",
+      "byte_length": 6903,
+      "sha256": "sha256:01c7941273c99effaedf073cf793521c82af9ab4d4fbbe9b68a5424c09ba3d57"
+    }
+  },
+  "error": "Pi child cancelled\nRun progress from durable attempts: candidates=incomplete (3 created, 1 completed, 0 failed, 2 cancelled, 0 slot(s) not started); evaluation=not_started (0 created, 0 completed, 0 failed, 0 cancelled); merge=not_started (0 created, 0 completed, 0 failed, 0 cancelled). Usage so far: input=243474, output=27220, cacheRead=466136, cacheWrite=0, reasoning=0, totalTokens=736830, cost.input=0, cost.output=0, cost.cacheRead=0, cost.cacheWrite=0, cost.total=0."
+}

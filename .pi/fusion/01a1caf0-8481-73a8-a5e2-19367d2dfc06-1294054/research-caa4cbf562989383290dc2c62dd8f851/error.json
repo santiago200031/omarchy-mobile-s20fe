@@ -1,0 +1,4 @@
+{
+  "state": "cancelled",
+  "error": "Pi child cancelled\nRun progress from durable attempts: candidates=incomplete (3 created, 1 completed, 0 failed, 2 cancelled, 0 slot(s) not started); evaluation=not_started (0 created, 0 completed, 0 failed, 0 cancelled); merge=not_started (0 created, 0 completed, 0 failed, 0 cancelled). Usage so far: input=243474, output=27220, cacheRead=466136, cacheWrite=0, reasoning=0, totalTokens=736830, cost.input=0, cost.output=0, cost.cacheRead=0, cost.cacheWrite=0, cost.total=0."
+}

@@ -1,0 +1,32 @@
+{
+  "id": "research-caa4cbf562989383290dc2c62dd8f851",
+  "name": "fusion research",
+  "command": "fusion_research",
+  "description": "{\"background\":[\"The user already installed LineageOS and a custom (mainline-style) firmware on their Samsung Galaxy S20 FE Snapdragon and it works. They now want to run Omarchy Mobile (native Arch Linux + Hyprland on mainline kernel, no And",
+  "status": "killed",
+  "outputPath": ".pi/tasks/01a1caf0-8481-73a8-a5e2-19367d2dfc06-1294054/research-caa4cbf562989383290dc2c62dd8f851.output",
+  "cwd": "/home/santiago/dev/omarchy-mobile-s20fe",
+  "startTime": 1794406506552,
+  "endTime": 1794407504884,
+  "exitCode": null,
+  "signal": null,
+  "bytesWritten": 764,
+  "isAgent": true,
+  "surviveReload": false,
+  "error": "Fusion failed (stage=candidate, slot=3, attempt=1): Pi child cancelled\nRun progress from durable attempts: candidates=incomplete (3 created, 1 completed, 0 failed, 2 cancelled, 0 slot(s) not started); evaluation=not_started (0 created, 0 completed, 0 failed, 0 cancelled); merge=not_started (0 created, 0 completed, 0 failed, 0 cancelled). Usage so far: input=243474, output=27220, cacheRead=466136, cacheWrite=0, reasoning=0, totalTokens=736830, cost.input=0, cost.output=0, cost.cacheRead=0, cost.cacheWrite=0, cost.total=0.\nArtifacts: .pi/fusion/01a1caf0-8481-73a8-a5e2-19367d2dfc06-1294054/research-caa4cbf562989383290dc2c62dd8f851",
+  "notified": true,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "fusion": {
+    "runId": "research-caa4cbf562989383290dc2c62dd8f851",
+    "workflow": "research",
+    "artifactDir": ".pi/fusion/01a1caf0-8481-73a8-a5e2-19367d2dfc06-1294054/research-caa4cbf562989383290dc2c62dd8f851",
+    "artifactDirAbs": "/home/santiago/dev/omarchy-mobile-s20fe/.pi/fusion/01a1caf0-8481-73a8-a5e2-19367d2dfc06-1294054/research-caa4cbf562989383290dc2c62dd8f851",
+    "state": "cancelled",
+    "usageDelivered": false,
+    "outcome": {
+      "status": "cancelled",
+      "error": "Fusion failed (stage=candidate, slot=3, attempt=1): Pi child cancelled\nRun progress from durable attempts: candidates=incomplete (3 created, 1 completed, 0 failed, 2 cancelled, 0 slot(s) not started); evaluation=not_started (0 created, 0 completed, 0 failed, 0 cancelled); merge=not_started (0 created, 0 completed, 0 failed, 0 cancelled). Usage so far: input=243474, output=27220, cacheRead=466136, cacheWrite=0, reasoning=0, totalTokens=736830, cost.input=0, cost.output=0, cost.cacheRead=0, cost.cacheWrite=0, cost.total=0.\nArtifacts: .pi/fusion/01a1caf0-8481-73a8-a5e2-19367d2dfc06-1294054/research-caa4cbf562989383290dc2c62dd8f851"
+    }
+  }
+}

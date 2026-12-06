@@ -2,6 +2,8 @@
 
 # USB-C and charging plan: r8q (Galaxy S20 FE, SM8250Q)
 
+> **Note:** Runbooks below dated before 2026-12-03 used `tools/r8q-flash-recovery`, since removed; it is not the method. Until #1241 is settled, `recovery` is written only from Download Mode by the owner (see [PORT-PLAN.md](PORT-PLAN.md) Single-Slot Safety Checklist).
+
 Status (2026-12-01): **`[usb-03]` PASSED; `[usb-04]` PASSED (Stage 12 complete — bus-powered USB-C hubs + 5 V OTG VBUS boost + `xhci-hcd` host enumeration + `ntfs3` + USB audio/Ethernet + clean automatic recovery back to peripheral mode & USB SSH `172.16.42.1`).**
 The gadget runs in fixed peripheral mode (HS-only, USB 2.0), the charger
 reports `online=1, status=Full`. `tools/usbc-deadman` refuses r8q because
@@ -1065,43 +1067,3 @@ The `dwc3_mode_write` function (`debugfs.c`) silently ignores writes to
 |---|---|---|---|---|
 | `/dev/watchdog0` | `17c10000.watchdog` (qcom-wdt) | PID 1 systemd | 30s (`RuntimeWatchdogSec`) | **DO NOT TOUCH** — held busy |
 | `/dev/watchdog1` | Software Watchdog (softdog) | Free | 100s, SETTIMEOUT=0, MAGICCLOSE=0 | Available for `--reboot-on-fail` feeder |
-
-## DisplayPort Alt-Mode Assessment & Gated Runbook ([usb-05])
-
-Opt-in overlay: `device/r8q/overlays/usbc-dp.dtso` (NOT in device.conf).
-
-### r8q hardware wiring (live.dts, reference-r8q/)
-
-- **DP controller:** `sde_dp: qcom,dp_display@ae90000` (compatible `qcom,dp-display`, `qcom,sm8250-dp`-equivalent) with `vdda-1p2-supply`, `vdda-0p9-supply`, `aux-pullup-supply`, `qcom,dp-usbpd-detection = <&max77705-muic>`, `qcom,ext-disp = <&msm-ext-disp>`, `qcom,dp-aux-switch = <&fsa4480>` (disabled), `qcom,usbplug-cc-gpio = <gpio 0x41>`, `qcom,aux-en-gpio = <gpio 0x0a>`, `qcom,aux-sel-gpio = <gpio 0x2f>`, pinctrl `mdss_dp_active/sleep`, 11-clock list, `qcom,mst-enable; qcom,widebus-enable; qcom,dsc-feature-enable; qcom,fec-feature-enable`.
-- **Combo PHY:** `usb_qmp_dp_phy: ssphy@88e8000` (`qcom,usb-ssphy-qmp-dp-combo`, 0x3000 bytes) and `usb_qmp_phy: ssphy@88eb000` (`qcom,usb-ssphy-qmp-v2`).
-- **SBU/AUX switch:** `fsa4480@43` on `qupv3_se15_i2c` (`qcom,fsa4480-i2c`), present but `status = "disabled"` in live.dts.
-- **MAX77705 PD/VDM:** `max77705@66` (`maxim,max77705`) with `support_pd_role_swap`, `max77705,detect-alalog-audio`, `muic-universal,chip_name`, `max77705,bc1p2_retry_count`. No DP Alt-Mode VDM line.
-- Base r8q DT (`sm8250-samsung-r8q.dts`) uses upstream naming `mdss_dp` / `usb_1_qmpphy` (sm8250.dtsi) with the same addresses; the overlay wires those.
-
-### Gaps in extcon-max77705.c
-
-The driver implements only the extcon role: `EXTCON_USB`, `EXTCON_USB_HOST`, `EXTCON_CHG_USB_SDP/DCP/CDP`, `EXTCON_JIG`. It reads USBC status regs (0x06/0x07/0x0A/0x0B), BC 1.2/UIDADC cable detection and CC pin state, and writes role-switch to the MUIC D+/D- analog switch. It does NOT:
-- Handle PD/VDM Alt-Mode: no `usb_altmode` / `drm_connector_oob_hotplug_event`, no USB-C port registration (`struct typec_port`), no DP Alt-Mode VDM sending/receiving.
-- Notify DRM of hotplug/orientation: nothing calls `drm_connector_oob_hotplug_event` or `drm_kms_helper_orientation_quirk`.
-- Select 2-lane vs 4-lane DP or HPD pins on the combo PHY.
-- Drive the fsa4480 SBU/AUX switch or the aux-en/aux-sel GPIOs.
-
-**Concrete kernel patch needed (not done in this assessment):** add Type-C port support to `extcon-max77705.c` (or a companion `maxim,max77705-muic` typec driver): register a `typec_port` with `mode_switch` handling DP Alt-Mode VDM exchange, and wire `drm_connector_oob_hotplug_event` + `orientation` into the DP driver's hotplug path (mirroring the `qcom,msm-ext-disp` / `extcon` + `drm_dp_aux_dev` pattern on other SM8250 boards). The overlay alone cannot light a monitor.
-
-### Stage 1 offline implementation (2026-12-03, awaiting human-approved live test)
-
-- **Kernel worktree / branch:** `~/omamobile-kernel/wt-r8q-usbc-dp` (`r8q-usbc-dp`, based on `r8q-daily-combined`), output `~/omamobile-kernel/out-r8q-usbc-dp`.
-- **Kernel patch (`drivers/extcon/extcon-max77705.c`, `drivers/extcon/Kconfig`):** Added optional `usb-c-connector` child lookup (`device_get_named_child_node(dev->parent, "connector")`), `typec_switch` orientation driving from `CC_STATUS0` (`CC1 -> NORMAL`, `CC2 -> REVERSE`, `0 -> NONE`), `typec_mux` (`gpio-sbu-mux` safe-state reset on detach), and `drm_dp_hpd_bridge_register()` / `drm_aux_hpd_bridge_notify()` plumbing under `IS_REACHABLE(CONFIG_TYPEC)`. Ordinary USB attach never forces DP mode (keeps USB SSH / peripheral / OTG safe); DP Alt-Mode VDM negotiation (`VDM_INT` `0x05` / PD opcode) is Stage 2 once Stage 1 orientation + connector + HPD bridge are live-verified.
-- **Offline verification:** `extcon-max77705.o` + `M=drivers/extcon` compiled and passed `MODPOST` under `ARCH=arm64 LLVM=1 W=1` with **0 errors, 0 warnings**; `checkpatch.pl` passed with **0 errors, 0 warnings** (235 lines). `device/r8q/overlays/usbc-dp.dtso` (wiring `&vreg_l18a_0p92`, `&usb_1_qmpphy`, `&mdss_dp`, `&sbu_mux` GPIOs 10/47, and `&max77705` `connector` with `port@1`=SS / `port@2`=SBU) passes `dtc -@` (0 warnings) and `fdtoverlay` merge on top of all 5 daily overlays (`177,921` bytes).
-- **Kernel config already ready:** `CONFIG_DRM_MSM_DP=y`, `CONFIG_PHY_QCOM_QMP_COMBO=m`, `CONFIG_TYPEC=y`, `CONFIG_TYPEC_MUX_GPIO_SBU=m`, `CONFIG_TYPEC_DP_ALTMODE=m`, and `CONFIG_DRM_AUX_HPD_BRIDGE=m` are already enabled in `out-r8q-combined/.config`.
-
-### Gated test plan (read-only first)
-
-1. **Read-only:** `fdtoverlay` merge (done, see validation); dmesg + `/sys/kernel/debug/` probe for `mdss_dp`/`usb_1_qmpphy` presence; confirm `extcon` 0x53a state without enabling.
-2. **Enable opt-in overlay** on a test boot (no flash, no userdata write): `tools/r8q-boot pack --overlay usbc-dp`. Verify `mdss_dp` probes, `usb_1_qmpphy` clocks enabled, no ABL/boot regression.
-3. **Plug a DP-capable USB-C cable** with a monitor attached: expect NO display until the Type-C patch lands (extcon-max77705.c has no VDM handling). Confirm the failure is the missing VDM path, not a DT/PHY wiring error.
-4. **Kernel patch** for Alt-Mode VDM + DRM hotplug, then re-run step 3 with the same overlay. Record kernel release + `uname -r`.
-
-Rollback: reboot without the overlay (`tools/r8q-flash-recovery --stable`).
-
-Risk: low for the overlay itself (no power/flash/userdata writes); medium once the Type-C patch lands (role-switch + link training). Not enabled by default.

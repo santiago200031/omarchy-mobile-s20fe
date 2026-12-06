@@ -35,6 +35,17 @@ grep -q 'remoteproc' pd-mapper.service \
   && fail "unit references remoteproc" \
   || pass "unit has no remoteproc dependency"
 
+# The daemon answers QRTR PDR queries that the LPASS audio clocks defer
+# on (NOTES §51); starting it before udev settle raced the QRTR socket,
+# and a fast Restart loop without backoff spun the journal.
+grep -qE '^After=local-fs.target systemd-udev-settle.service' pd-mapper.service \
+  && pass "unit ordered after local-fs and udev settle" \
+  || fail "pd-mapper.service missing After= ordering"
+
+grep -qE '^RestartSec=2' pd-mapper.service \
+  && pass "unit restarts with a 2 s backoff" \
+  || fail "pd-mapper.service missing RestartSec=2"
+
 grep -q '^--- a/json.c' 0001-json-support-empty-arrays.patch \
   && grep -q '\bjson_skip_whitespace' 0001-json-support-empty-arrays.patch \
   && pass "patch handles empty arrays in json.c" \

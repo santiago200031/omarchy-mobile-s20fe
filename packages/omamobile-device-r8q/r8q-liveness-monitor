@@ -264,6 +264,26 @@ ensure_r8q_desktop() {
 
 ensure_r8q_remoteprocs() {
     [ "$SYS" = "/sys" ] || return 0
+    local rpath rp_name rp_state pending
+    # Firmware load takes seconds: the liveness unit starts early in the
+    # boot, while adsp/cdsp/slpi are still offline or downloading their
+    # image (NOTES §8 Gate C: remoteproc0-2 reach running only after the
+    # remoteprocs overlay's firmware load). Poll up to 15 s (0.5 s apart)
+    # before warning, so the early-boot "state=... (expected running)"
+    # lines were false positives; a DSP that genuinely fails to boot still
+    # warns once the wait is over.
+    for _ in $(seq 30); do
+        pending=0
+        for rpath in "$SYS"/class/remoteproc/remoteproc*; do
+            [ -d "$rpath" ] || continue
+            rp_name=$(cat "$rpath/name" 2>/dev/null) || rp_name=${rpath##*/}
+            case "$rp_name" in adsp|cdsp|slpi) ;; *) continue ;; esac
+            rp_state=$(cat "$rpath/state" 2>/dev/null) || rp_state="unknown"
+            [ "$rp_state" = "running" ] || pending=1
+        done
+        [ "$pending" -eq 0 ] && break
+        sleep 0.5
+    done
     for rpath in "$SYS"/class/remoteproc/remoteproc*; do
         [ -d "$rpath" ] || continue
         rp_name=$(cat "$rpath/name" 2>/dev/null) || rp_name=${rpath##*/}
